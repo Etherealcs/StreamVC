@@ -28,7 +28,9 @@ jobs:
           uvx ruff@0.17.8 format --check .
           npx -y prettier@3.10.3 --check static
       # Neither models nor a graphics card are needed.
-      - run: $([ -d .venv/Scripts ] && echo .venv/Scripts/python || echo .venv/bin/python) -m unittest discover -s tests
+      - run: |
+          python=$([ -d .venv/Scripts ] && echo .venv/Scripts/python || echo .venv/bin/python)
+          $python .github/scripts/tell.py $python -m unittest discover -s tests
 
   # The whole way of a new user on Windows: install, start, download a model, talk, stop.
   windows:
@@ -45,7 +47,9 @@ jobs:
           path: 新 装
       - run: call install.bat
       - run: call 启动.bat --no-window
-      - run: .venv\Scripts\python.exe evals\smoke_test.py qwen2.5:0.5b
+      - run: .venv\Scripts\python.exe .github\scripts\tell.py .venv\Scripts\python.exe evals\smoke_test.py qwen2.5:0.5b
+      - if: failure()
+        run: .venv\Scripts\python.exe .github\scripts\tell.py cmd /c "type voice_data\service.log & type voice_models\install.log & exit /b 1"
       - run: |
           uv pip install --python .venv\Scripts\python.exe playwright
           .venv\Scripts\python.exe evals\pages_shot.py shots

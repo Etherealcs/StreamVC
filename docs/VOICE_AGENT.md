@@ -54,7 +54,7 @@
 - **代价**：文字输入到出声的中位数由约 0.55 秒升到约 0.91 秒；大模型还在写的时候合成会变慢，页面上平均每个回答合计断 0.06 秒，最长一次约 0.3 秒；多占约 3.5 GB 显存，最后一个页面关闭两分钟后释放。它只比说话快一点，所以同一时刻只给一个人用，多人同时提问时改用基础声音。
 - **选语气**：标签写在回答开头，不显示也不念出来。替模型写好左括号后，40/40 都写在开头；没见过的 20 句各问两遍，第一个语气全部合适。后半句换的语气常常不合适，所以一次回答只认第一个。
 - **质量**：十种音色各六种语气共 60 句，识别回读的错字率约 0.3%。自然度没有请人评过分。
-- 安装 `./setup_qwen.sh`（约 12 GB，独立环境）。没装、装坏或 `STREAM_EXPRESSIVE=0` 时，自动用基础声音。装了之后，助手里不再提供 RVC 音色，因为显存放不下；「实时变声」页不受影响。
+- 在「设置 → 组件管理」中安装（独立环境，安装后约占 8 GB）。没装、装坏或 `STREAM_EXPRESSIVE=0` 时，自动用基础声音。装了之后，助手里不再提供 RVC 音色，因为显存放不下；「实时变声」页不受影响。
 
 ## 角色形象
 
@@ -86,6 +86,13 @@
 
 - **说话风格**：用户写的要求跟在每句话后面发给模型，而不是放在规则里。放在规则里 24 次只照做 12 次，跟在话后面 23 次。选工具的那一步看不到它，否则会漏掉事情。
 - **效果**：同一套 89 道日程任务，记录见 [voice-models.txt](reports/voice-models.txt)。在线接口只用本机服务模拟过，没有用真实的云端账号测过。
+
+## 安装与系统差异
+
+- **一份代码两个系统**：只有 `voice_platform.py`（路径、Ollama、ffmpeg、显卡检测、结束进程）和 `sound.py` 的实时处理区分系统，启动和停止都在 `launch.py`，各系统的脚本只负责准备 Python。
+- **下载**：`voice_setup.py` 供安装脚本和页面共用。文件核对 SHA-256，断开后从中断处继续；压缩包先解压到旁边，完整后再换过去，所以中断不会被当成装好了。页面通过 `voice_jobs.py` 显示进度，同一时刻只下载一个。
+- **Ollama**：系统里有就用，没有则下载 0.20.2 到 `voice_models/tools/`，不写入系统目录。模型仍放在 `~/.ollama`，与已有的 Ollama 共用。
+- **自动选用**：当前选择的模型没有安装时，下载完成的模型会自动成为对话模型。
 
 ## 架构与取舍
 
@@ -144,7 +151,7 @@
 - 日志：每轮一行 `voice sid=… turn=… turn_done segments=… ttft=… first=…`，另有 `interrupt`、`resume`、`ack_stalled` 和会话结束时的计数汇总。日志不记录用户说的内容。
 - `GET /healthz` 无需令牌，只返回存活、模型加载和 Ollama 进程状态，可供守护进程探活。
 - 上传模型和转换音频的文件读写在线程池中完成，不阻塞语音会话所在的事件循环。
-- 代码检查 `uvx ruff check .`，规则见 `pyproject.toml`。依赖版本见 `requirements.txt` 和两个 setup 脚本。
+- 代码检查 `uvx ruff check .`，规则见 `pyproject.toml`。依赖版本见 `requirements.txt` 和 `app/voice_setup.py`。
 
 ## 运行与复测
 
@@ -170,6 +177,7 @@ uv run --with playwright --with numpy python evals/studio_ui_test.py   # 实时�
 "$PY" evals/voice_rvc_eval.py          # RVC 特征检索
 "$PY" evals/voice_sola_eval.py         # RVC 整段与分块
 "$PY" evals/voice_load_test.py .url --clients 1,2,4 --mode speech   # 并发，需先启动服务
+"$PY" evals/smoke_test.py            # 一轮完整对话和文件转换，自动检查中用于 Windows
 uv run --with playwright python evals/voice_ui_test.py
 uv run --with playwright python evals/voice_agent_ui_test.py   # 确认卡片与日程面板；同样用临时日程文件
 uv run --with playwright --with numpy python evals/voice_avatar_test.py   # 口型同步、打断与反应
