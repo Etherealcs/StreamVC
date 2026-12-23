@@ -1,0 +1,43 @@
+WebRTC 传输验证记录
+日期 2026-12-22。本机，Chrome 140.0.7339.127 无头模式，虚拟麦克风（assets/zh.wav），浏览器静音。
+aiortc 1.15.0，cryptography 45.0.7，pyopenssl 25.1.0，av 16.0.1（环境自带）。
+模型：本机 Qwen2.5 7B、SenseVoice、VITS，GPU TITAN Xp。以下均为单机单会话，不是线上数据。
+
+1. 自动测试
+   python -m unittest -v test_voice test_server test_rtc
+   Ran 66 tests, OK（逐项见 voice-unittest.txt）
+   其中 test_rtc.py 14 项，test_server.py 的信令 4 项。
+
+2. 真实 Chrome，WebRTC（voice_rtc_ui_test.py）
+   connected with mDNS candidates only
+   first answer received {packets: 215, lost: 0, concealed: 1920, total: 206880, buffer_ms: 55.9}
+   欢迎大家来体验打摩院推出的语音识别模型。        <- 回答播放中开麦，被识别为新问题
+   PASS
+   服务端日志：rtc frames=716 late=0 resyncs=0 worst_ms=0 uplink_blocks=199 uplink_dropped=0 acks=3
+   同一脚本更早一次：packets 205, lost 0, concealed 0, buffer_ms 96.5。
+
+3. 真实 Chrome，默认 WebSocket（voice_ui_test.py，页面脚本改动后）
+   PASS
+
+4. 没有任何媒体参数的 Chrome（等同没有授权麦克风的真实用户），连接建立时间
+   删除 mDNS 候选前：ICE 显示已连接，页面一直停在「加载语音模型」，约 6 秒后掉线。
+   删除后连续三次：296 ms、296 ms、276 ms 达到 connected，页面就绪。
+   STREAM_RTC_BIND=loopback 与 auto 各验证一次。
+
+5. 冷启动时的抖动缓冲（第一轮回答结束时，Chrome getStats）
+   修复前（模型加载期间轨道已在发帧）：concealed 45000 / 429120 样本，抖动缓冲平均 657 ms；
+     另一次 43920 / 456000，672 ms；同一批冷启动会话中服务端记录过 late=81 worst_ms=968
+   修复后（ready 之前不发帧，卡顿超过 200 ms 重置节拍）：concealed 0 / 190080，37 ms；服务端 late=0
+   触发原因的心跳探针：工作线程创建 Speech（共 4.17 s）期间，事件循环心跳最大间隙 635 ms、425 ms。
+
+6. WebSocket 路径回归（最终代码）
+   voice_latency.py：warm_text_input_ms n=10  p50 554.5  p95 604  max 622
+   （此前 552.5 / 566.5 / 551.5，量级不变）
+   voice_bench.py PASS
+   voice_interrupt_test.py PASS（3/3：附和继续、停止词打断、新问题打断）
+
+7. 其他测量
+   重采样 10 s 的 16 kHz 音频到 48 kHz：中位数 14.1 ms（在事件循环线程中执行）。
+
+未验证：真实麦克风与扬声器、回声消除效果、局域网其他设备与跨网络、丢包与弱网、
+WebRTC 与 WebSocket 的浏览器端到端首包延迟对比、已播放确认的估计误差、并发会话。

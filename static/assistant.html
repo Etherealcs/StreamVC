@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>StreamVC</title>
+    <link rel="icon" href="/static/icon.svg" />
+    <script src="/static/theme.js"></script>
+    <link rel="stylesheet" href="/static/base.css" />
+    <link rel="stylesheet" href="/static/assistant.css" />
+  </head>
+  <body>
+    <aside class="side">
+      <a class="brand" href="/">StreamVC</a>
+      <nav aria-label="主导航">
+        <a href="#chat">对话</a>
+        <a href="#cast">角色</a>
+        <a href="#calendar">日程 <span id="count"></span></a>
+        <a href="/studio">实时变声</a>
+        <a href="#settings" id="gear">设置</a>
+      </nav>
+      <a class="service" id="chip" href="#settings" title="模型服务">
+        <span id="online">连接中</span>
+        <b id="model"></b>
+      </a>
+    </aside>
+
+    <main>
+      <section class="page chat" id="chat-page">
+        <div class="stage">
+          <div class="view" id="stage" hidden>
+            <img id="poster" alt="" />
+            <canvas id="figure" aria-hidden="true"></canvas>
+          </div>
+          <div class="who" id="who" hidden>
+            <h2 id="name"></h2>
+            <p id="style" role="status"></p>
+            <a class="button" id="swap" href="#cast">切换角色</a>
+          </div>
+        </div>
+
+        <div class="desk">
+          <header class="head">
+            <h1>对话</h1>
+            <details id="trace" hidden>
+              <summary>响应延迟 <b id="first">—</b> ms</summary>
+              <dl>
+                <dt>语音识别</dt>
+                <dd id="asr">—</dd>
+                <dt>模型首 Token</dt>
+                <dd id="ttft">—</dd>
+                <dt>首段语音合成</dt>
+                <dd id="tts">—</dd>
+                <dt>首次正式回答</dt>
+                <dd id="full">—</dd>
+                <dt>合成引擎</dt>
+                <dd id="backend">—</dd>
+              </dl>
+            </details>
+            <button class="plain" id="clear">清空对话</button>
+          </header>
+          <p id="tip" role="status"></p>
+          <div id="chat" aria-live="polite">
+            <div id="welcome">
+              <h2>开始对话</h2>
+              <p>支持语音和文字输入，回答过程中可随时打断。</p>
+              <dl class="prompts">
+                <dt>查询日程</dt>
+                <dd><button type="button">明天有什么安排</button></dd>
+                <dt>新增日程</dt>
+                <dd><button type="button">帮我加个明天下午三点的组会</button></dd>
+                <dt>推荐音效</dt>
+                <dd><button type="button">推荐一个低沉的音效</button></dd>
+                <dt>自由对话</dt>
+                <dd><button type="button">给我讲个笑话</button></dd>
+              </dl>
+            </div>
+          </div>
+          <footer>
+            <div class="now">
+              <span id="status" role="status">正在加载模型</span>
+              <span id="draft"></span>
+              <button type="button" class="plain" id="cut">打断</button>
+            </div>
+            <form>
+              <button type="button" id="mic" aria-pressed="false">
+                <span>开启麦克风</span><i id="level"></i>
+              </button>
+              <input
+                id="input"
+                maxlength="400"
+                placeholder="输入消息"
+                autocomplete="off"
+                aria-label="消息"
+              />
+              <button id="send">发送</button>
+            </form>
+            <button hidden id="retry">重新连接</button>
+          </footer>
+        </div>
+      </section>
+
+      <section class="page" id="cast-page" hidden>
+        <header class="head">
+          <h1>角色</h1>
+          <p>每个角色对应一种音色，切换后从下一轮回答开始生效。</p>
+        </header>
+        <div class="body"><div id="cast"></div></div>
+      </section>
+
+      <section class="page" id="calendar-page" hidden>
+        <header class="head">
+          <h1>日程</h1>
+          <p>未来 7 天。在对话中可新增、修改、删除或撤销，数据保存在本机。</p>
+        </header>
+        <div class="body">
+          <table>
+            <thead>
+              <tr>
+                <th>日期</th>
+                <th>时间</th>
+                <th>事项</th>
+              </tr>
+            </thead>
+            <tbody id="agenda"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="page" id="settings-page" hidden>
+        <header class="head"><h1>设置</h1></header>
+        <div id="settings"></div>
+      </section>
+    </main>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/static/vendor/three.module.min.js",
+          "three/addons/": "/static/vendor/",
+          "@pixiv/three-vrm": "/static/vendor/three-vrm.module.min.js"
+        }
+      }
+    </script>
+    <script src="/static/common.js"></script>
+    <script src="/static/assistant.js"></script>
+    <script src="/static/settings.js"></script>
+    <script type="module" src="/static/avatar.js"></script>
+  </body>
+</html>

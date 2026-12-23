@@ -1,0 +1,9 @@
+static/vendor/
+voice_models/
+models/
+assets/
+exports/
+reports/
+voices/
+*.md
+*.yml

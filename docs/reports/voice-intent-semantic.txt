@@ -1,0 +1,61 @@
+插话意图：关键词规则 vs 语义检索（FAISS + bge-m3）vs 语言模型复判（voice_intent_eval.py，2026-12-22 第二版）
+三类意图：backchannel 附和、stop 停止、interrupt 有内容的话（提问、指令、更正、陈述）。81 条示例建索引。
+测试：104 条单意图句（其中一半用来选阈值）、24 条复合句、53 条验收句。验收句在改判断规则之前写好，改完后只打一次分，没有据此再调。
+false-cut：附和被当成要打断；missed-cut：该回应的话被当成附和忽略。
+局限：示例和测试同一个人写、一位标注者，都是文字，没有真实说话人和噪声。数字用来比较方法，不是线上准确率。
+
+第一版的问题：「我朋友也遇到过这个情况」这类陈述会被当成附和，用户的话直接被忽略。
+第二版的改动：
+  - 判成附和或停止等于丢掉用户的话，相似度门槛提到 0.85；判成提问仍是 0.7。
+  - 四个字以上、且与所有附和、停止示例都不像（相似度低于 0.7）的话，直接按新内容处理，不再问语言模型。
+  - 复判提示词写明：讲自己的情况、经历和看法属于需要回应。
+
+验收句，每句配 4 种上下文（两版代码跑同一批）：
+             三类全对     用户的话被忽略   附和被误切   用到语言模型复判
+  第一版     193/212      14/140           0/72         76/212
+  第二版     204/212       4/140           0/72         36/212
+第二版仍错的两句：「刚才那段我没听清楚」被当成附和；「我不太想听这个了讲点别的」被当成停止（会停，但不会接着换话题）。
+
+104 test utterances (52 tuning, 52 held out) and 24 compound ones written afterwards
+
+== threshold sweep, hybrid with clause splitting, tuning half (retrieval trusted when similarity >= sure and gap >= margin)
+sure=0.6  98.1% (51/52)  false-cut 0/19  missed-cut 0/33  easy 40/40 hard 7/8 noisy 4/4   judge used 8/52
+sure=0.7  98.1% (51/52)  false-cut 0/19  missed-cut 0/33  easy 40/40 hard 7/8 noisy 4/4   judge used 8/52
+sure=0.8  98.1% (51/52)  false-cut 0/19  missed-cut 0/33  easy 40/40 hard 7/8 noisy 4/4   judge used 9/52
+sure=0.9  94.2% (49/52)  false-cut 1/19  missed-cut 0/33  easy 38/40 hard 7/8 noisy 4/4   judge used 20/52
+sure=2.0  92.3% (48/52)  false-cut 1/19  missed-cut 0/33  easy 38/40 hard 6/8 noisy 4/4   judge used 52/52
+
+== held-out half, sure=0.7
+rules               46.2% (24/52)  false-cut 16/19  missed-cut 1/33  easy 16/40 hard 5/8 noisy 3/4   p50    0 ms p95    0 ms
+retrieval, whole    94.2% (49/52)  false-cut 0/19  missed-cut 1/33  easy 39/40 hard 6/8 noisy 4/4   p50  137 ms p95  154 ms
+retrieval, clauses  96.2% (50/52)  false-cut 0/19  missed-cut 0/33  easy 39/40 hard 7/8 noisy 4/4   p50  133 ms p95  142 ms
+judge only          86.5% (45/52)  false-cut 1/19  missed-cut 2/33  easy 35/40 hard 6/8 noisy 4/4   p50  629 ms p95  699 ms
+hybrid, whole       98.1% (51/52)  false-cut 0/19  missed-cut 0/33  easy 40/40 hard 7/8 noisy 4/4   p50  138 ms p95  645 ms
+hybrid, clauses     100.0% (52/52)  false-cut 0/19  missed-cut 0/33  easy 40/40 hard 8/8 noisy 4/4   p50  138 ms p95  637 ms
+
+== all single-intent tests
+rules               45.2% (47/104)  false-cut 29/38  missed-cut 1/66  easy 31/80 hard 10/16 noisy 6/8   p50    0 ms p95    0 ms
+retrieval, whole    96.2% (100/104)  false-cut 0/38  missed-cut 2/66  easy 79/80 hard 13/16 noisy 8/8   p50   61 ms p95  141 ms
+retrieval, clauses  97.1% (101/104)  false-cut 0/38  missed-cut 1/66  easy 79/80 hard 14/16 noisy 8/8   p50   64 ms p95  145 ms
+judge only          89.4% (93/104)  false-cut 2/38  missed-cut 2/66  easy 73/80 hard 12/16 noisy 8/8   p50  259 ms p95  673 ms
+hybrid, whole       97.1% (101/104)  false-cut 0/38  missed-cut 0/66  easy 80/80 hard 13/16 noisy 8/8   p50   63 ms p95  545 ms
+hybrid, clauses     99.0% (103/104)  false-cut 0/38  missed-cut 0/66  easy 80/80 hard 15/16 noisy 8/8   p50   61 ms p95  544 ms
+
+== compound utterances (written after the first run)
+rules               50.0% (12/24)  false-cut 6/6  missed-cut 0/18  easy 0/0 hard 12/24 noisy 0/0   p50    0 ms p95    0 ms
+                    wrong: 好了，好了，别说了[stop->interrupt]; 够了，不用再讲了[stop->interrupt]; 嗯，行了，先停一下[stop->interrupt]; 等一下，等一下[stop->interrupt]; 停，先停一下，谢谢[stop->interrupt]; 好的，就到这里，不用说了[stop->interrupt]; 嗯，对，我明白了[backchannel->interrupt]; 好的，好的，我听着[backchannel->interrupt]; 哦，原来是这样，有道理[backchannel->interrupt]; 是的，没错，你继续[backchannel->interrupt]; 嗯嗯，然后呢，接着说[backchannel->interrupt]; 对，我懂了，请继续[backchannel->interrupt]
+retrieval, whole    95.8% (23/24)  false-cut 0/6  missed-cut 0/18  easy 0/0 hard 23/24 noisy 0/0   p50  138 ms p95  148 ms
+                    wrong: 是的是的，请你再解释一下延迟[interrupt->stop]
+retrieval, clauses  95.8% (23/24)  false-cut 0/6  missed-cut 0/18  easy 0/0 hard 23/24 noisy 0/0   p50  155 ms p95  166 ms
+judge only          95.8% (23/24)  false-cut 0/6  missed-cut 1/18  easy 0/0 hard 23/24 noisy 0/0   p50  646 ms p95  672 ms
+hybrid, whole       100.0% (24/24)  false-cut 0/6  missed-cut 0/18  easy 0/0 hard 24/24 noisy 0/0   p50  140 ms p95  628 ms
+hybrid, clauses     100.0% (24/24)  false-cut 0/6  missed-cut 0/18  easy 0/0 hard 24/24 noisy 0/0   p50  154 ms p95  654 ms
+                    wrong: none
+
+== acceptance set (never tuned on)
+rules               56.6% (30/53)  false-cut 17/18  missed-cut 0/35  easy 0/0 hard 30/53 noisy 0/0   p50    0 ms p95    0 ms
+retrieval, whole    92.5% (49/53)  false-cut 0/18  missed-cut 3/35  easy 0/0 hard 49/53 noisy 0/0   p50  135 ms p95  147 ms
+retrieval, clauses  92.5% (49/53)  false-cut 0/18  missed-cut 3/35  easy 0/0 hard 49/53 noisy 0/0   p50  135 ms p95  142 ms
+judge only          94.3% (50/53)  false-cut 0/18  missed-cut 2/35  easy 0/0 hard 50/53 noisy 0/0   p50  628 ms p95  683 ms
+hybrid, whole       96.2% (51/53)  false-cut 0/18  missed-cut 1/35  easy 0/0 hard 51/53 noisy 0/0   p50  137 ms p95  613 ms
+hybrid, clauses     96.2% (51/53)  false-cut 0/18  missed-cut 1/35  easy 0/0 hard 51/53 noisy 0/0   p50  164 ms p95  729 ms

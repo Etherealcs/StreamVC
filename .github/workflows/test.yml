@@ -1,0 +1,16 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv venv --python 3.10 .venv && uv pip install --python .venv/bin/python -r requirements.txt faiss-cpu==1.8.0
+      - run: uvx ruff@0.17.8 check . && uvx ruff@0.17.8 format --check .
+      - run: npx -y prettier@3.10.3 --check static
+      # Neither models nor a graphics card are needed.
+      - run: source ./env.sh && "$PY" -m unittest discover -s tests
+        shell: bash

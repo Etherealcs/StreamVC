@@ -1,0 +1,16 @@
+# Private to this computer
+.url
+.pid
+local.env
+/voice_data/
+StreamVC.desktop
+# Downloaded or generated
+.venv/
+__pycache__/
+.ruff_cache/
+*.log
+/models/
+/assets/
+/exports/
+/voice_models/
+/reports/

@@ -1,0 +1,34 @@
+角色形象测试（voice_avatar_test.py，2026-12-22，无头 Chrome 使用真实显卡渲染，TITAN Xp）
+方法：录下页面实际播放的声音，用互相关找到每段语音的真实播放时刻，再与逐帧画出的口型比较。
+mouth ahead of sound 为正表示嘴比声音早；match 是对齐时的相关系数，括号内为故意错开 300 ms 时的值。
+WebRTC 收不到原始 PCM，改用「听声音猜口型」模型作参照，因此 match 上限较低，约 0.5。
+
+ws/an          2 clips  mouth ahead of sound  +30 ms  match 0.94 (misaligned by 300 ms: 0.16)  widest 0.95  after the end 0.00  frame 17 ms
+ws/shino      25 clips  mouth ahead of sound  +30 ms  match 0.93 (misaligned by 300 ms: 0.05)  widest 1.00  after the end 0.00  frame 17 ms
+ws/victoria   27 clips  mouth ahead of sound  +30 ms  match 0.94 (misaligned by 300 ms: 0.19)  widest 0.95  after the end 0.00  frame 17 ms
+ws/vita       24 clips  mouth ahead of sound  +30 ms  match 0.93 (misaligned by 300 ms: 0.08)  widest 0.99  after the end 0.00  frame 17 ms
+ws/vivi       26 clips  mouth ahead of sound  +30 ms  match 0.93 (misaligned by 300 ms: 0.11)  widest 0.95  after the end 0.00  frame 17 ms
+ws: mouth shut 47 ms after the cut
+rtc/an         3 clips  mouth ahead of sound  +40 ms  match 0.50 (misaligned by 300 ms: 0.23)  widest 0.95  after the end 0.00  frame 17 ms
+rtc: mouth shut 47 ms after the cut
+spoken 'ok': nod, was speaking True, turned to listen True
+  head dipped 0.081 rad and the answer went on: True
+spoken 'stop': shut, was speaking True, turned to listen True
+PASS
+
+声音偏移（离线）：RVC 转换后的语音相对原声最多偏 5 ms，口型时间线可以直接沿用。
+听声音猜口型（只用于含数字、英文的句子；voice_mouth_fit.py，未参与训练的句子）：
+  train 18217 frames, held-out 2068 frames of 20 ms
+  mouth opening, correlation: model 0.42
+  mouth opening, correlation: loudness only 0.22
+  same main shape while clearly open: 67% (chance 20%)
+    aa: correlation 0.60
+    ih: correlation 0.65
+    ou: correlation 0.45
+    ee: correlation 0.47
+    oh: correlation 0.60
+对回答速度的影响（voice_latency.py，P50 / P95，n=10）：
+  不显示角色      558 / 608、588 / 640、560 / 603 ms
+  角色在屏幕上    590 / 648、596 / 654 ms        显存约多 190 MB
+反复切换：25 次切换后显存与几何体、贴图数量不增长；连续快速点击停在最后选择的角色；隐藏后不再渲染。
+局限：没有请人观看评价自然度；没有用真实麦克风和扬声器测试；WebRTC 只测了基础音色。

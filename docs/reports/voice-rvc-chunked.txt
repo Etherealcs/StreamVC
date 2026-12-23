@@ -1,0 +1,30 @@
+RVC 分块转换（neural.Stream：滑动历史 + SOLA 交叉淡化）接入语音助手的评测（2026-12-22）
+对象：8 句合成语音（4.4-6.1 s，共 41 s），4 个音色，FAISS 索引检索率 0.5。
+voice_sola_eval.py：whole = 整段一次转换；chunk+SOLA = 200 ms 分块 + 500 ms 历史 + SOLA；chunk plain = 同样分块和历史，但不做 SOLA 对齐（对照）。
+seam = 分块边界处的采样跳变 / 局部电平（整段输出在相同位置的值作为自然水平）。
+
+voice       variant     first_ms  total_ms   RTF   seam_mean seam_p95   CER
+tyc1        whole           222       222   0.05     0.16     0.61    8.2%
+tyc1        chunk+SOLA       55      1508   0.29     0.23     0.86    9.7%
+tyc1        chunk plain      53      1464   0.28     0.20     0.73   10.7%
+音色 B  whole           222       222   0.04     0.16     0.54    8.3%
+音色 B  chunk+SOLA       61      1617   0.31     0.16     0.57    8.8%
+音色 B  chunk plain      59      1608   0.31     0.19     0.67    9.1%
+音色 A    whole           212       212   0.04     0.11     0.45    8.9%
+音色 A    chunk+SOLA       60      1594   0.31     0.15     0.62   11.9%
+音色 A    chunk plain      57      1575   0.31     0.13     0.52   11.1%
+音色 C      whole           226       226   0.04     0.14     0.49    8.9%
+音色 C      chunk+SOLA       63      1665   0.32     0.16     0.87   12.7%
+音色 C      chunk plain      61      1665   0.32     0.16     0.66   12.1%
+
+读法：
+- 首个转换片段：约 55-63 ms（整段要 212-226 ms）。
+- 代价：总计算量约 7 倍（RTF 0.04 -> 0.31），可懂度略降（CER 平均约 +1 到 +4 个百分点）。
+- SOLA 与「不做 SOLA」的对照在接缝指标和 CER 上没有可测差异，这批数据不能证明 SOLA 本身带来收益；收益来自「分块」。
+- 因此只对每个回答的第一段分块（STREAM_RVC_CHUNKED=1，默认开），后续段整段转换。
+
+线上首包延迟（voice_latency.py，真实服务，音色 B 音色，n=10，文字输入）：
+  STREAM_RVC_CHUNKED=1：P50 664.5 ms，P95 1036 ms，max 1189 ms
+  STREAM_RVC_CHUNKED=0：P50 922.5 ms，P95 1193 ms，max 1200 ms
+首包 P50 降低约 258 ms（约 28%）。基础音色（不转换）不受影响，此前 P50 约 554 ms。
+局限：n=10，同一台机器；没有做听感测试，分块接缝是否可闻未验证。

@@ -1,0 +1,28 @@
+流式转写 vs 对累计音频重解码（voice_asr_eval.py，2026-12-22，CPU，合成中文语音）
+预览节奏：第 16 块（0.5 s）首次，之后每 24 块一次，每块 32 ms。离线 = SenseVoice 解码已采集的全部音频；流式 = 只喂新增的块。
+模型：sherpa-onnx streaming zipformer 中英双语（2023-02-20），编码器 int8，解码器与联合网络 fp32。
+同一批 6 句话整句补尾后的字错误率：int8 全量化 30.6%，编码器 int8 + 其余 fp32 4.0%，全 fp32 3.1%，故不量化解码器与联合网络。
+注意：样本是 VITS 合成语音，没有噪声与口音；不代表真实环境。
+
+== cost of previews (schedule: first at 16 blocks, then every 24)
+utterance    seconds  previews  offline_total_ms  streaming_total_ms  offline_last_ms  streaming_last_ms
+sentence 1      4.8         7               669                 345              157                 65
+sentence 3      5.1         7               650                 316              159                 66
+6 joined       31.0        41             22460                2183             1360                 48
+12 joined      62.0        81            122264                4278             3890                 45
+
+== text of the preview after the whole utterance (CER against the input text)
+last offline preview  CER  4.0%
+last streaming preview CER 14.9%
+final SenseVoice       CER  4.9%
+
+== first preview of a short answer (0.5 s in), judged by the interrupt rules
+offline    first previews that read as a new question: 3/24   e.g. ['.', '.', '.', '.', '.', '.']
+streaming  first previews that read as a new question: 0/24   e.g. ['', '', '', '', '', '']
+
+== 线上回放（真实服务，STREAM_ASR_STREAMING=1 与 =0 各一次）
+voice_interrupt_test.py：两种模式都 PASS（附和继续、停止词打断、新问题打断），probe_to_decision 约 1.0 s / 1.1–1.2 s / 2.8 s，无明显差别
+16 条固定「好的/是的」片段回放：两种模式误切都是 0/16
+服务端日志：session_open asr=streaming
+
+结论：流式转写把预览的识别开销从随语句长度平方增长降为线性（62 s 语音 122 s -> 4.3 s），打断判决的结果在这批测试上没有变化。预览文字比重解码略差（末次预览 14.9% vs 4.0%，含句尾延迟），最终转写仍用 SenseVoice。

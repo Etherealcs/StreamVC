@@ -1,0 +1,15 @@
+# The assistant and the sound effects, for Python 3.10.
+# setup_voice.sh adds sherpa-onnx, aiortc and the speech models inside voice_models/.
+fastapi==0.162.5
+starlette==1.7.0
+uvicorn==0.54.0
+websockets==16.1.1
+python-multipart==0.0.32
+httpx==0.29.0
+numpy==1.26.4
+scipy==1.15.3
+soundfile==0.14.0
+packaging==26.4
+# For the optional WebRTC transport
+av==17.1.0
+cffi==2.1.1

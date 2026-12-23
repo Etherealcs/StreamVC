@@ -1,0 +1,73 @@
+# 附和语误打断：同一批固定片段的配对回放
+片段：本地 TTS 一次性合成「好的」「是的」各 8 条（含噪声，识别会随机出错），保存后原样回放给不同版本的服务，
+回放时上一轮回答尚未确认播放完（与 voice_interrupt_test.py 相同条件）。resume=继续播放（正确），CUT=被误切。
+
+## A. 旧代码（备份版）
+ 0 好的 readback=好的。 -> resume
+ 1 好的 readback=好的。 -> resume
+ 2 好的 readback=Ca的。 -> resume
+ 3 好的 readback=好的。 -> resume
+ 4 好的 readback=Ca的。 -> resume
+ 5 好的 readback=考的。 -> CUT
+ 6 好的 readback=好的。 -> resume
+ 7 好的 readback=好的。 -> resume
+ 8 是的 readback=是了。 -> CUT
+ 9 是的 readback=迟了。 -> resume
+10 是的 readback=是的。 -> resume
+11 是的 readback=池了。 -> CUT
+12 是的 readback=是的。 -> resume
+13 是的 readback=池子。 -> resume
+14 是的 readback=是了。 -> resume
+15 是的 readback=迟了。 -> CUT
+SUMMARY cuts=4/16
+
+## B. 新代码，尚未加打断去抖（仅重构）
+ 0 好的 readback=好的。 -> resume
+ 1 好的 readback=好的。 -> resume
+ 2 好的 readback=Ca的。 -> resume
+ 3 好的 readback=好的。 -> resume
+ 4 好的 readback=Ca的。 -> resume
+ 5 好的 readback=考的。 -> CUT
+ 6 好的 readback=好的。 -> resume
+ 7 好的 readback=好的。 -> resume
+ 8 是的 readback=是了。 -> CUT
+ 9 是的 readback=迟了。 -> resume
+10 是的 readback=是的。 -> resume
+11 是的 readback=池了。 -> CUT
+12 是的 readback=是的。 -> resume
+13 是的 readback=池子。 -> resume
+14 是的 readback=是了。 -> resume
+15 是的 readback=迟了。 -> CUT
+SUMMARY cuts=4/16
+
+## C. 最终代码（打断去抖 STREAM_INTERRUPT_CONFIRM=2 + 8 帧复查）
+ 0 好的 readback=好的。 -> resume
+ 1 好的 readback=好的。 -> resume
+ 2 好的 readback=Ca的。 -> resume
+ 3 好的 readback=好的。 -> resume
+ 4 好的 readback=Ca的。 -> resume
+ 5 好的 readback=考的。 -> resume
+ 6 好的 readback=好的。 -> resume
+ 7 好的 readback=好的。 -> resume
+ 8 是的 readback=是了。 -> resume
+ 9 是的 readback=迟了。 -> resume
+10 是的 readback=是的。 -> resume
+11 是的 readback=池了。 -> resume
+12 是的 readback=是的。 -> resume
+13 是的 readback=池子。 -> resume
+14 是的 readback=是了。 -> resume
+15 是的 readback=迟了。 -> resume
+SUMMARY cuts=0/16
+
+## 原因（离线复现，同一批片段）
+被切的 4 条（5、8、11、15）在第 16 帧（约 0.5 秒，只听到半个音节）的第一次预览识别分别得到
+`Ca的。` `Sle.` `Shi.` `Sle.`，被判为「新问题」立即确认打断；下一次预览（24 帧）已是 `考的/是的`，为时已晚。
+VAD 切片后的最终识别 16/16 判对。旧逻辑只凭一次不稳定的预览结果切断。
+
+## 去抖策略离线对比（真实音频，模拟服务端分帧与预览节拍）
+                              附和语误切   真打断召回   真打断中位切断时间
+旧：一次预览即切              4/16         16/16        768 ms
+去抖，固定节拍                0/16         16/16        1440 ms
+去抖 + 一票待定时 8 帧复查    0/16         16/16        1024 ms   <- 采用
+真打断：8 种说法各 2 条（停一下/别说了/等一下/请介绍一下声音的特点/换个声音/我想问一个问题/什么是回声/现在几点了）。
+停止词仍立即切断。样本为单一合成音色、无环境噪声，仅说明方向，不代表真实场景误切率。

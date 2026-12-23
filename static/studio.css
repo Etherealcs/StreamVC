@@ -1,0 +1,240 @@
+/* The voice changer: every effect sorted by its pitch, and the controls beside it. */
+.head p {
+  flex: 1;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  min-height: 0;
+}
+#voices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+  gap: 28px 32px;
+  align-items: start;
+}
+#voices h2 {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--edge);
+}
+#voices ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#voices li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-bottom: 1px solid var(--line);
+}
+#voices li button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.voice {
+  display: grid;
+  grid-template-columns: 2.4em 6.6em minmax(0, 1fr);
+  padding: 8px 0;
+  text-align: left;
+}
+.voice.model {
+  grid-template-columns: 8.4em minmax(0, 1fr);
+  gap: 1.2em;
+  padding-left: 10px;
+  white-space: normal;
+}
+.voice > span {
+  padding-right: 0.9em;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.voice b {
+  font-weight: 400;
+}
+.voice small {
+  overflow: hidden;
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 22px;
+  text-overflow: ellipsis;
+}
+#voices li:hover {
+  background: var(--soft);
+}
+#voices li.chosen {
+  background: var(--press);
+}
+#voices li.chosen b {
+  font-weight: 700;
+}
+.listen {
+  padding: 0 12px;
+  color: var(--sub);
+  font-size: 13px;
+  opacity: 0;
+}
+:is(li:hover, li:focus-within, li.chosen) > .listen {
+  opacity: 1;
+}
+.listen:hover {
+  color: var(--text);
+}
+#voices section > p {
+  margin: 12px 0;
+  color: var(--sub);
+}
+
+.panel {
+  overflow: auto;
+  border-left: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+.panel section {
+  padding: 20px 22px;
+}
+.panel section + section {
+  border-top: 1px solid var(--line);
+}
+.panel p {
+  color: var(--sub);
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 14px;
+}
+.pair button[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--press);
+  font-weight: 700;
+}
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#sliders label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin-top: 6px;
+}
+#sliders output {
+  font-variant-numeric: tabular-nums;
+}
+#sliders input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.check {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  padding: 5px 0;
+}
+.check input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.modes {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 14px;
+}
+.modes button {
+  padding: 2px 0 5px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--sub);
+}
+.modes button[aria-selected='true'] {
+  border-bottom: 2px solid var(--text);
+  color: var(--text);
+  font-weight: 700;
+}
+.panel select {
+  width: 100%;
+  margin: 4px 0 12px;
+  text-overflow: ellipsis;
+}
+#drop {
+  display: block;
+  margin-bottom: 8px;
+  padding: 28px 12px;
+  border: 1px dashed var(--edge);
+  border-radius: 4px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+#drop:hover {
+  background: var(--soft);
+}
+#drop input {
+  position: absolute;
+  width: 1px;
+  opacity: 0;
+}
+#drop:focus-within {
+  outline: 2px solid var(--text);
+}
+#start {
+  width: 100%;
+  margin: 14px 0 10px;
+  padding: 10px;
+}
+#waves {
+  display: block;
+  width: 100%;
+}
+#result {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}
+audio {
+  width: 100%;
+  height: 40px;
+}
+#modal {
+  width: min(540px, 92vw);
+  max-height: 86dvh;
+  padding: 24px 28px;
+}
+#modal h2 {
+  margin-bottom: 12px;
+  font-size: 17px;
+}
+#modal :is(p, ol, label) {
+  display: block;
+  margin: 0 0 14px;
+}
+#modal input[type='file'] {
+  display: block;
+  margin-top: 6px;
+}
+#modal ol {
+  padding-left: 1.4em;
+}
+#modal .bad {
+  color: var(--bad);
+}
+#content > button {
+  margin: 0 8px 18px 0;
+}
+@media (max-width: 900px) {
+  .split {
+    display: block;
+    overflow: auto;
+  }
+  .panel {
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
+  #voices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

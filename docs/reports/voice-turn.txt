@@ -1,0 +1,48 @@
+判断用户是否说完（2026-12-22）
+
+一、公开录音（voice_turn_eval.py，Easy-Turn-Testset 中文，说完 / 没说完各 150 条，经过 VAD 与识别）
+真人录音的一半用来定阈值和对话样例；合成录音的一半没有参与调整。
+固定静音（改动前）：说完 100%，没说完 0%（停顿超过 0.46 秒必然被当成说完）
+            说完判对   没说完判对
+真人 只听声音    93.3%    98.0%
+真人 只看文字    90.0%    96.7%
+真人 两者合并    98.7%    96.7%
+合成 只听声音    90.7%    94.7%
+合成 只看文字    96.0%    92.0%
+合成 两者合并    99.3%    88.7%
+短指令（30 句说完、20 句没说完，两种合成音色）：只听声音，说完的只判对约 25%；两者合并 97% / 90%。这批句子参与了调整。
+「帮我加一个」「推荐一个」这类缺宾语的请求由规则直接判为没说完。
+
+二、实际对话（voice_agent_test.py pauses，合成语音按真实速度送入，机器空闲，2026-12-22 晚重测）
+早先的数字偏快：测试脚本合成「用户的声音」时会卡住麦克风数据，之后加速追赶。已改为不追赶，以下全部重测。
+STREAM_EXPRESSIVE=0 STREAM_TURN_DETECT=0 是最初的方式；第一组和最后一组是现在的默认配置。
+== STREAM_EXPRESSIVE=1
+pause 0.6 s: answered too early 0/8, request complete in the end 8/8
+pause 1.0 s: answered too early 0/8, request complete in the end 8/8
+pause 1.5 s: answered too early 0/8, request complete in the end 8/8
+finished sentences, end of speech to accepted: p50 377 p95 513 ms
+finished sentences, end of speech to first sound: p50 1018 p95 1214 ms
+finished sentences that had to wait: 0/16
+== STREAM_EXPRESSIVE=0
+pause 0.6 s: answered too early 0/8, request complete in the end 8/8
+pause 1.0 s: answered too early 1/8, request complete in the end 8/8
+pause 1.5 s: answered too early 2/8, request complete in the end 7/8
+finished sentences, end of speech to accepted: p50 373 p95 480 ms
+finished sentences, end of speech to first sound: p50 887 p95 1572 ms
+finished sentences that had to wait: 0/16
+== STREAM_EXPRESSIVE=0 STREAM_TURN_DETECT=0
+pause 0.6 s: answered too early 8/8, request complete in the end 7/8
+pause 1.0 s: answered too early 8/8, request complete in the end 2/8
+pause 1.5 s: answered too early 8/8, request complete in the end 0/8
+finished sentences, end of speech to accepted: p50 522 p95 566 ms
+finished sentences, end of speech to first sound: p50 1147 p95 1275 ms
+finished sentences that had to wait: 0/16
+== STREAM_EXPRESSIVE=1
+pause 0.6 s: answered too early 0/8, request complete in the end 8/8
+pause 1.0 s: answered too early 0/8, request complete in the end 8/8
+pause 1.5 s: answered too early 2/8, request complete in the end 7/8
+finished sentences, end of speech to accepted: p50 422 p95 501 ms
+finished sentences, end of speech to first sound: p50 1137 p95 1320 ms
+finished sentences that had to wait: 0/16
+
+没有测试：真人对着麦克风停顿、环境噪声、超过 2 秒的停顿（到时仍会回答）。
