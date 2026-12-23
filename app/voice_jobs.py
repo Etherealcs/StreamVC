@@ -23,7 +23,6 @@ NAME = re.compile(r"[A-Za-z0-9][\w.\-/]{0,100}(:[\w.\-]{1,60})?")
 @dataclass(frozen=True)
 class Model:
     name: str  # in Ollama's library
-    title: str
     note: str
     size: int  # bytes to download
     memory: float = 0.0  # GB of graphics memory, together with the speech models
@@ -31,17 +30,10 @@ class Model:
 
 
 MODELS = (
-    Model(
-        "qwen2.5:7b",
-        "标准模型",
-        "回答质量更好，需 8 GB 以上显存",
-        4_700_000_000,
-        7.5,
-        True,
-    ),
-    Model("qwen3:4b", "轻量模型", "占用更低，需 6 GB 以上显存", 2_500_000_000, 5, True),
-    Model("bge-m3", "打断识别", "区分附和与打断，建议安装", 1_200_000_000),
-    Model("qwen2.5:1.5b", "断句判断", "搭配在线 API 使用，可选", 1_000_000_000),
+    Model("qwen2.5:7b", "建议 8 GB 以上显存", 4_700_000_000, 7.5, True),
+    Model("qwen3:4b", "建议 6 GB 以上显存", 2_500_000_000, 5, True),
+    Model("bge-m3", "语义打断", 1_200_000_000),
+    Model("qwen2.5:1.5b", "语义断句", 1_000_000_000),
 )
 
 
@@ -92,8 +84,7 @@ class Jobs:
         rows = [
             {
                 "name": m.name,
-                "title": m.title,
-                "note": f"{m.note}（{m.name}）",
+                "note": m.note,
                 "size": m.size,
                 "there": m.name in there,
             }
@@ -101,7 +92,7 @@ class Jobs:
         ]
         known = {m.name for m in MODELS}
         rows += [
-            {"name": n, "title": n, "note": "", "size": found["size"], "there": True}
+            {"name": n, "note": "", "size": found["size"], "there": True}
             for n, found in there.items()
             if n not in known
         ]

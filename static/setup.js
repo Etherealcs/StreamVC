@@ -83,12 +83,12 @@ function showStarter() {
     const parts = [chosen, find('bge-m3')].filter(one => !one.there)
     const engine = setup.engine ? 0 : setup.parts.find(part => part.id === 'engine').size
     const total = parts.reduce((sum, one) => sum + one.size, engine)
-    starter = new DownloadRow('start', {name: chosen.title, note: model, size: total}, model)
+    starter = new DownloadRow('start', {name: model, note: '', size: total}, model)
     starter.finished = () => location.reload()
     $('setup-row').replaceChildren(starter.node)
     const card = setup.graphics
     $('setup-text').textContent = setup.suggested
-      ? `检测到 ${card.name}（${Math.round(card.memory / 1024)} GB 显存），推荐${chosen.title}。所需组件会自动安装，下载完成后即可开始对话。`
+      ? `检测到 ${card.name}（${Math.round(card.memory / 1024)} GB 显存），推荐 ${model}。`
       : '未检测到满足要求的 NVIDIA 显卡，本地模型响应较慢，推荐使用在线 API。'
   }
   starter.update({there: false})
@@ -106,11 +106,11 @@ function modelRows() {
     if (!box.isConnected && rows.size) return setupViews.delete(show)
     const wanted = Object.keys(setup.jobs)
       .filter(id => id.startsWith('model:'))
-      .map(id => ({name: id.slice(6), title: id.slice(6), size: 0, note: '', there: false}))
+      .map(id => ({name: id.slice(6), size: 0, note: '', there: false}))
     const all = [...setup.models, ...wanted]
     for (const one of all) {
       if (!rows.has(one.name)) {
-        const row = new DownloadRow('model:' + one.name, {...one, name: one.title})
+        const row = new DownloadRow('model:' + one.name, one)
         row.finished = async () => {
           state.values.model = (await api('settings')).values.model
           await listLocal()

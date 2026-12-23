@@ -76,8 +76,9 @@ async def talk(text):
         for i in range(0, len(pcm) - 1023, 1024):
             await ws.send(pcm[i : i + 1024])
             await asyncio.sleep(0.032)
-        heard = await until("partial", "user")
-        print("heard:", heard["text"])
+        while not (heard := (await until("partial", "user"))["text"]).strip():
+            pass  # the first look comes before the first syllable is complete
+        print("heard:", heard)
 
 
 async def main():
