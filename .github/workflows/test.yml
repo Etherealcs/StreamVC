@@ -1,16 +1,59 @@
 name: test
-on: [push, pull_request]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONUTF8: 1
+      PYTHONPATH: app
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
-      - run: uv venv --python 3.10 .venv && uv pip install --python .venv/bin/python -r requirements.txt faiss-cpu==1.8.0
-      - run: uvx ruff@0.17.8 check . && uvx ruff@0.17.8 format --check .
-      - run: npx -y prettier@3.10.3 --check static
+      - run: uv venv --python 3.10 .venv && uv pip install --python .venv -r requirements.txt faiss-cpu==1.8.0
+      - if: runner.os == 'Linux'
+        run: |
+          uvx ruff@0.17.8 check .
+          uvx ruff@0.17.8 format --check .
+          npx -y prettier@3.10.3 --check static
       # Neither models nor a graphics card are needed.
-      - run: source ./env.sh && "$PY" -m unittest discover -s tests
-        shell: bash
+      - run: $([ -d .venv/Scripts ] && echo .venv/Scripts/python || echo .venv/bin/python) -m unittest discover -s tests
+
+  # The whole way of a new user on Windows: install, start, download a model, talk, stop.
+  windows:
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/windows'
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: cmd
+        working-directory: 新 装
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: 新 装
+      - run: call install.bat
+      - run: call 启动.bat --no-window
+      - run: .venv\Scripts\python.exe evals\smoke_test.py qwen2.5:0.5b
+      - run: |
+          uv pip install --python .venv\Scripts\python.exe playwright
+          .venv\Scripts\python.exe evals\pages_shot.py shots
+      - run: call 停止.bat
+      - if: always()
+        run: type voice_data\service.log & type voice_models\install.log & exit /b 0
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: 新 装/shots

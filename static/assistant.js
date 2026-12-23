@@ -215,6 +215,8 @@ const HANDLERS = {
     $('online').textContent = '已连接'
     label(m.model, true)
     idle()
+    setupViews.add(showStarter)
+    follows().catch(() => {})
   },
   warm() {
     label($('model').title)
@@ -223,6 +225,7 @@ const HANDLERS = {
     describe(role?.style)
   },
   warning(m) {
+    if (setup && !setup.ready) return // the page offers the download instead
     tip(m.text, {lasting: true, settings: /模型|设置|接口|Ollama/.test(m.text)})
   },
   missing(m) {

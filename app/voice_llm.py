@@ -120,7 +120,7 @@ class Local:
         """Find out what the model can do. Unknown models are treated like Qwen2.5."""
         res = await self.http().post("/api/show", json={"model": self.name}, timeout=5)
         if res.status_code == 404:
-            raise ModelError(f"未找到本地模型 {self.name}，请先下载或在设置中更换")
+            raise ModelError(f"未找到本地模型 {self.name}，请在设置中下载或更换")
         res.raise_for_status()
         self.traits = traits(res.json())
         return self.traits

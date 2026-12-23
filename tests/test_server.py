@@ -69,7 +69,7 @@ class ServerTests(TestCase):
         with patch.dict(sys.modules, {"voice_rtc": None}):  # makes the import fail
             res = self.signal({"type": "offer", "sdp": "v=0"})
         self.assertEqual(res.status_code, 501)
-        self.assertIn("setup_voice.sh", res.json()["detail"])
+        self.assertIn("组件管理", res.json()["detail"])
 
     def test_rtc_signalling_maps_errors_to_status_codes(self):
         try:

@@ -6,7 +6,7 @@ blocks, 32 ms per block) on synthetic Chinese speech and compares
   streaming  a streaming transducer is fed only the new blocks (the new path)
 Reports preview latency, total recognition time per second of audio, and how often the
 first short-answer preview (好的 / 是的 spoken over an answer) looks like a new question.
-Needs the models from setup_voice.sh. Run with the server stopped.
+Needs the models from voice_setup.py. Run with the server stopped.
 """
 
 import re
@@ -79,7 +79,7 @@ def pct(values, q):
 
 def main():
     speech = Speech()
-    assert speech.live is not None, "streaming model missing: run setup_voice.sh"
+    assert speech.live is not None, "streaming model missing: run voice_setup.py"
     for _ in range(2):  # warm both recognizers
         run(speech, synth(speech, SENTENCES[0]))
 
