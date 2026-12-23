@@ -96,11 +96,11 @@ class FastVits:
             raise RuntimeError("CUDA provider not active")
         ids = {
             s.rsplit(" ", 1)[0]: int(s.rsplit(" ", 1)[1])
-            for s in (folder / "tokens.txt").read_text().splitlines()
+            for s in (folder / "tokens.txt").read_text("utf-8").splitlines()
         }
         self.symbols = {i: s for s, i in ids.items()}
         self.lex = {s: [i] for s, i in ids.items()}
-        for line in (folder / "lexicon.txt").read_text().splitlines():
+        for line in (folder / "lexicon.txt").read_text("utf-8").splitlines():
             word, *phones = line.split()
             if phones and all(p in ids for p in phones):
                 self.lex[word] = [ids[p] for p in phones]

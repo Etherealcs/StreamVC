@@ -49,7 +49,7 @@ async def models():
             "情感语音合成",
             "Qwen3-TTS 0.6B",
             installed(),
-            f"{voices} 种音色" if voices else "可选，运行 ./setup_qwen.sh 安装",
+            f"{voices} 种音色" if voices else "可选，在下方安装",
         ),
         row("基础语音合成", "VITS fanchen-C", has("vits-zh-hf-fanchen-C")),
     ]

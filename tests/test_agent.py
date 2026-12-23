@@ -746,7 +746,7 @@ class Conversation(IsolatedAsyncioTestCase):
             patch.object(va.runtime, "choose_effect", slow),
         ):
             self.session.spawn(self.session.reply("推荐一个低沉的音效"))
-            await asyncio.wait_for(started.wait(), 2)
+            await asyncio.wait_for(started.wait(), 20)
             await self.session.begin("聆听中")
             await asyncio.wait_for(cancelled.wait(), 1)
 

@@ -19,13 +19,13 @@ import json
 import re
 import subprocess
 import sys
-from pathlib import Path
 
 import numpy as np
 
-HERE = Path(__file__).resolve().parent.parent  # the project folder
+from voice_platform import HERE, python_of
+
 VOICES = HERE / "voices"
-ENV = HERE / "voice_models" / "qwen" / "env" / "bin" / "python"
+ENV = python_of(HERE / "voice_models" / "qwen" / "env")
 MODEL = HERE / "voice_models" / "qwen" / "design"
 WORK = HERE / "voice_models" / "qwen" / "takes"  # all takes; may be deleted any time
 TAKES = 4
@@ -140,7 +140,7 @@ def make(names, moods=None):
     engine = Voice(learn=True)
     for name in names:
         measured = WORK / name / "takes.json"
-        found = json.loads(measured.read_text()) if measured.exists() else {}
+        found = json.loads(measured.read_text("utf-8")) if measured.exists() else {}
         for path in sorted((WORK / name).glob("*.wav")):
             if path.stem in found:
                 continue
@@ -156,7 +156,7 @@ def make(names, moods=None):
                 "pitch": float(np.nanmedian(pitch[voiced])) if voiced.any() else 0.0,
             }
             np.savez(path.with_suffix(".npz"), codes=codes, speaker=speaker)
-        measured.write_text(json.dumps(found))
+        measured.write_text(json.dumps(found), "utf-8")
 
 
 def loudness(path):
@@ -205,7 +205,7 @@ def choose(name, recognize, common):
         return re.sub(r"[\W_]+", "", text)
 
     folder = WORK / name
-    measured = json.loads((folder / "takes.json").read_text())
+    measured = json.loads((folder / "takes.json").read_text("utf-8"))
     takes = {}
     for mood, (text, *_) in MOODS.items():
         for key in (k for k in measured if k.startswith(mood + "-")):
@@ -322,7 +322,7 @@ if __name__ == "__main__":
     elif args[:1] == ["--new"]:
         if len(args) not in (4, 5) or len(args) == 5 and args[4] not in CAST:
             sys.exit(
-                "用法：./voice.sh --new 英文代号 名称 描述 [角色]\n角色："
+                "用法：voice.sh（Windows 为 voice.bat）--new 英文代号 名称 描述 [角色]\n角色："
                 + " ".join(CAST)
             )
         design({args[1]: args[2:]})

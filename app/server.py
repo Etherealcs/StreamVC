@@ -1,6 +1,7 @@
 """The web server: both pages, the studio's requests, settings, and the voice socket."""
 
 import logging
+import mimetypes
 import os
 import re
 import secrets
@@ -23,8 +24,10 @@ import voice_inventory
 from live import Live, name
 from sound import MODELS, Config, catalog, convert, devices, lock, model_id
 from voice_config import settings
+from voice_jobs import Jobs
 from voice_llm import Local, ModelError, Online
 from voice_moods import strip
+from voice_platform import can_run_live
 from voice_runtime import system
 from voice_settings import Invalid, address, check_key, extra, store
 from voice_tools import schema
@@ -37,6 +40,8 @@ MAX_UPLOAD = 550_000_000
 SAMPLE = "assets/zh.wav"  # made by samples.py
 HEARTBEAT_TIMEOUT = 18  # seconds without a status poll before live conversion stops
 live = None
+jobs = Jobs(voice_agent.runtime)
+service_process = None  # the uvicorn server, set when it is started below
 
 
 def watch():
@@ -55,6 +60,7 @@ def watch():
 async def lifespan(app):
     threading.Thread(target=watch, daemon=True).start()
     yield
+    await jobs.close()
     await voice_agent.runtime.shutdown()
     if live:
         live.end()
@@ -134,6 +140,7 @@ def info():
         items=catalog(),
         sources=devices("sources"),
         sinks=devices("sinks"),
+        live=can_run_live(),
         saved=sorted([p.name for p in Path("exports").glob("*.wav")], reverse=True)[
             :25
         ],
@@ -151,6 +158,8 @@ def status():
 @app.post("/api/start")
 def start(o: dict):
     global live
+    if not can_run_live():
+        raise HTTPException(501, "当前系统不支持实时变声，请使用文件转换")
     if not lock.acquire(False):
         raise HTTPException(409, "有任务正在运行")
     try:
@@ -179,15 +188,14 @@ async def render(r: Request):
         o = dict(r.query_params)
         o["gate"] = o["gate"] == "true"
         cfg = Config(o)
-        with tempfile.NamedTemporaryFile() as f:
-            if o.get("sample") == "true":
-                src = SAMPLE
-            else:
+        with tempfile.TemporaryDirectory() as folder:
+            src = SAMPLE
+            if o.get("sample") != "true":
+                src = Path(folder, "upload")
                 # File writes go to a worker thread so a large upload never stalls the loop.
-                async for chunk in r.stream():
-                    await run_in_threadpool(f.write, chunk)
-                await run_in_threadpool(f.flush)
-                src = f.name
+                with await run_in_threadpool(src.open, "wb") as upload:
+                    async for chunk in r.stream():
+                        await run_in_threadpool(upload.write, chunk)
             await run_in_threadpool(convert, src, cfg, dst)
         return {"file": file}
     except Exception as e:
@@ -262,13 +270,37 @@ async def rtc_offer(o: dict):
     try:
         import voice_rtc
     except ImportError as e:
-        raise HTTPException(501, "未安装 aiortc，请运行 ./setup_voice.sh") from e
+        raise HTTPException(501, "WebRTC 组件未安装，请在设置的组件管理中安装") from e
     try:
         return await voice_rtc.accept(o)
     except voice_rtc.Busy as e:
         raise HTTPException(409, "会话已满") from e
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
+
+
+@app.get("/api/setup")
+async def read_setup():
+    """What is installed, what fits this computer, and how the downloads are going."""
+    return await jobs.view()
+
+
+@app.post("/api/setup")
+async def change_setup(o: dict):
+    key, model = str(o.get("id", "")), str(o.get("model", ""))
+    try:
+        jobs.stop(key) if o.get("stop") else jobs.start(key, model)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    return await jobs.view()
+
+
+@app.post("/api/quit")
+async def leave():
+    """End the service, for 停止 and the button on the settings page."""
+    if service_process:
+        service_process.should_exit = True
+    return {}
 
 
 async def view():
@@ -375,18 +407,31 @@ async def voice(ws: WebSocket):
     await voice_agent.serve(ws, addr, token)
 
 
+# Windows takes these from the registry, where other programs may have changed them; a
+# browser refuses scripts that are sent as plain text.
+for ending, kind in ((".js", "text/javascript"), (".css", "text/css")):
+    mimetypes.add_type(kind, ending)
+for ending in ("svg+xml", "webp", "png"):
+    mimetypes.add_type("image/" + ending, "." + ending.split("+")[0])
 app.mount("/static", StaticFiles(directory="static"))
 
 if __name__ == "__main__":
     os.umask(0o077)  # what is written from here on is for this user only
     store.load()
+    os.chdir(Path(__file__).resolve().parent.parent)
+    for folder in ("assets", "exports", "models"):
+        Path(folder).mkdir(exist_ok=True)
     Path(".url").write_text(f"http://{addr}/#{token}")
-    Path(".pid").write_text(str(os.getpid()))  # for 停止.sh
-    uvicorn.run(
-        app,
-        host="127.0.0.1",
-        port=port,
-        access_log=False,
-        ws_max_size=8192,
-        ws_max_queue=16,
+    Path(".pid").write_text(str(os.getpid()))
+    service_process = uvicorn.Server(
+        uvicorn.Config(
+            app,
+            host="127.0.0.1",
+            port=port,
+            access_log=False,
+            ws_max_size=8192,
+            ws_max_queue=16,
+            timeout_graceful_shutdown=5,
+        )
     )
+    service_process.run()

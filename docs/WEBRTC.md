@@ -1,6 +1,6 @@
 # 语音助手 · WebRTC 传输（可选）
 
-默认仍是 WebSocket，行为与测试不变。WebRTC 是并列的第二种传输：地址栏加 `?transport=rtc`，或在「设置 → 外观」里选。`STREAM_RTC=0` 可整体关闭。未安装 aiortc 时信令接口返回 501，页面提示重新运行 `./setup_voice.sh`，WebSocket 不受影响。
+默认仍是 WebSocket，行为与测试不变。WebRTC 是并列的第二种传输：地址栏加 `?transport=rtc`，或在「设置 → 外观」里选。`STREAM_RTC=0` 可整体关闭。未安装 aiortc 时信令接口返回 501，页面提示在组件管理中安装，WebSocket 不受影响。
 
 ## 做了什么
 
@@ -35,7 +35,7 @@
 | `STREAM_RTC_CONNECT_TIMEOUT` | 20 | 通道未建立多久后放弃该连接，秒 |
 | `STREAM_RTC_UPLINK_BLOCKS` | 200 | 麦克风块积压上限，满了丢弃新块并计数，保证不落后实时 |
 
-`./setup_voice.sh` 把 aiortc 装进 `voice_models/rtc`，在 `sys.path` 末尾追加，不改动 conda 环境，也不会覆盖环境里已有的包。`av`（16.0.1）、`cffi`、`pycparser` 沿用环境自带的版本。
+安装程序（`app/voice_setup.py`）把 aiortc 装进 `voice_models/rtc`，在 `sys.path` 末尾追加，不改动 conda 环境，也不会覆盖环境里已有的包。`av`（16.0.1）、`cffi`、`pycparser` 沿用环境自带的版本。
 
 **`cryptography` 和 `pyopenssl` 刻意固定为 45.0.7 和 25.1.0。** 同一台机器上，装 51.0.1 和 26.5.1（捆绑 OpenSSL 4.1）时，aiortc 1.15.0 的 DTLS 握手不会完成，不含本项目代码的两个 aiortc 端点互连也复现。这里只验证了这两组版本，没有二分出具体的分界点。
 

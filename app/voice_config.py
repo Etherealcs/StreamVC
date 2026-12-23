@@ -56,7 +56,7 @@ class Settings:
     tool_arg_chars: int = 60
     # Events live in one local SQLite file; relative paths start at the project folder.
     calendar_file: str = "voice_data/calendar.db"
-    # Expressive voices (Qwen3-TTS, setup_qwen.sh). 0 leaves the VITS and RVC voices.
+    # Expressive voices (Qwen3-TTS, see voice_setup). 0 leaves the VITS and RVC voices.
     expressive: bool = True
     # Unload them this many seconds after the last session closed (about 3.5 GB of GPU
     # memory, which the studio's voice changer may need).

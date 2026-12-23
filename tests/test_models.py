@@ -1,6 +1,7 @@
 """Choosing a language model: settings, online services, falling back. No network."""
 
 import json
+import os
 import stat
 import tempfile
 from dataclasses import replace
@@ -383,7 +384,8 @@ class Settings(TestCase):
         service = {"provider": "api", "api_url": URL + "/", "api_model": "big"}
         changed = self.store().save({**service, "turn_hold": 3}, "sk-1")
         self.assertEqual(changed, {*service, "turn_hold", "key"})
-        self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
+        if os.name != "nt":  # there the folder decides who may read it
+            self.assertEqual(stat.S_IMODE(self.path.stat().st_mode), 0o600)
         settings.update({"provider": "ollama", "turn_hold": 2.0})
         again = self.store()
         again.load()

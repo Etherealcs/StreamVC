@@ -14,9 +14,10 @@ from pathlib import Path
 
 import numpy as np
 
+from voice_platform import HERE, python_of
+
 log = logging.getLogger("uvicorn.error")
-HERE = Path(__file__).resolve().parent.parent  # the project folder
-ENV = HERE / "voice_models" / "qwen" / "env" / "bin" / "python"
+ENV = python_of(HERE / "voice_models" / "qwen" / "env")
 BASE = HERE / "voice_models" / "qwen" / "base" / "model.safetensors"
 VOICES = HERE / "voices"
 RATE = 24000

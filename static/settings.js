@@ -15,7 +15,7 @@ const TABS = [
   ['talk', '对话'],
   ['sound', '语音合成'],
   ['look', '界面'],
-  ['used', '组件状态'],
+  ['used', '组件管理'],
 ]
 const box = $('settings')
 let state // as the server gave it: values, limits, locked, keys, models
@@ -61,12 +61,15 @@ function modelPane() {
   const local = el(
     'div',
     {id: 'local'},
+    field('model_pick', '对话模型', el('select'), '', button('refresh', '刷新列表')),
+    el('h3', {}, '下载模型'),
+    modelRows(),
     field(
-      'model_pick',
-      '对话模型',
-      el('select'),
-      `需支持工具调用（Function Calling）。安装新模型：OLLAMA_HOST=${state.host} ollama pull <模型名>`,
-      button('refresh', '刷新列表'),
+      'other',
+      '其他模型',
+      text({placeholder: '例如 qwen3:8b'}),
+      '输入 Ollama 模型库中的名称，需支持工具调用。可在 ollama.com/library 查询。',
+      button('get', '下载'),
     ),
   )
   const remote = el(
@@ -167,8 +170,8 @@ const PANES = {
     field(
       'command',
       '创建音色',
-      text({readOnly: true, value: './voice.sh --new boss 冷峻老板 "三十岁男性，嗓音低沉冷峻"'}),
-      '在终端运行，根据文字描述生成新音色，约需 2 分钟。',
+      text({readOnly: true, value: 'voice --new boss 冷峻老板 "三十岁男性，嗓音低沉冷峻"'}),
+      '在项目目录的终端运行 voice.sh 或 voice.bat，根据文字描述生成新音色，约需 2 分钟。',
     ),
   ],
   look: () => [
@@ -191,6 +194,12 @@ const PANES = {
       '切换后重新加载页面。',
     ),
     el('div', {id: 'showrow'}, toggle('show', '3D 角色', '关闭后不渲染角色，可降低显卡占用。')),
+    el(
+      'p',
+      {className: 'about', style: 'margin-top:26px'},
+      '退出程序将停止服务并释放显存。再次使用时运行启动脚本。',
+    ),
+    button('quit', '退出程序'),
   ],
   used: () => {
     const head = ['功能', '模型', '状态'].map(name => el('th', {}, name))
@@ -199,7 +208,12 @@ const PANES = {
       const ok = el('td', {className: one.ok ? 'yes' : 'no'}, one.ok ? '正常' : '未安装')
       return el('tr', {}, el('td', {}, one.job), name, ok)
     })
-    return [el('table', {}, el('thead', {}, el('tr', {}, ...head)), el('tbody', {}, ...rows))]
+    return [
+      el('h3', {}, '安装与下载'),
+      partRows(),
+      el('h3', {}, '正在使用的模型'),
+      el('table', {}, el('thead', {}, el('tr', {}, ...head)), el('tbody', {}, ...rows)),
+    ]
   },
 }
 
@@ -292,6 +306,7 @@ async function save() {
     if (got.note) return note(`已保存。${got.note}`, 'bad')
     tip('')
     note('已保存', 'good')
+    follows().catch(() => {}) // a model may be there now
     if (Object.keys(changed).some(name => got.reload.includes(name))) location.reload()
   } catch (error) {
     note(error.message, 'bad')
@@ -363,6 +378,15 @@ function wire() {
     location.search = $('transport').value === 'rtc' ? '?transport=rtc' : ''
   }
   $('save').onclick = save
+  $('get').onclick = () => {
+    const name = $('other').value.trim()
+    if (name) download('model:' + name)
+  }
+  $('quit').onclick = async () => {
+    $('quit').disabled = true
+    await api('quit', {}).catch(() => {})
+    note('服务已停止，可以关闭此窗口。')
+  }
 }
 function tab(name) {
   for (const one of box.querySelectorAll('.tabs button')) {
@@ -376,6 +400,7 @@ function tab(name) {
 async function openSettings() {
   try {
     state = await api('settings')
+    await follows()
   } catch (error) {
     return tip(error.message)
   }
@@ -400,8 +425,11 @@ async function openSettings() {
     ),
   )
   wire()
+  if (wantsOnline) box.querySelector('[name=provider][value=api]').checked = true
+  wantsOnline = false
   follow()
   tab(TABS[0][0])
+  for (const show of setupViews) show()
   await listLocal()
 }
 if (location.hash === '#settings') openSettings()

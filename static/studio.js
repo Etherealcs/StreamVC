@@ -133,7 +133,9 @@ async function load() {
   fill('source', [...mics, ['内置示例音频', '@demo']])
   fill('sink', [['虚拟麦克风', '@bus'], ...speakers])
   fill('speaker', speakers)
-  if (!mics.length) say('未检测到麦克风')
+  $('live').hidden = !info.live
+  if (!info.live && mode === 'live') setMode('file')
+  if (info.live && !mics.length) say('未检测到麦克风')
   draw()
 }
 

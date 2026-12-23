@@ -13,6 +13,8 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import butter, sosfilt
 
+from voice_platform import can_run_live, ffmpeg
+
 S = 48000
 MODELS = Path("models")  # RVC models of one's own
 
@@ -263,7 +265,7 @@ def pipeline(cfg, source, emit, stop):
             output(cfg.st.process(np.zeros(cfg.block, "f"), cfg.pitch, cfg.rate)[:3840])
     else:
         cmd = [
-            "ffmpeg",
+            ffmpeg(),
             "-nostdin",
             "-hide_banner",
             "-loglevel",
@@ -327,7 +329,7 @@ def convert(src, cfg, dst):
     cfg.prepare()
     raw = sp.run(
         [
-            "ffmpeg",
+            ffmpeg(),
             "-nostdin",
             "-v",
             "error",
@@ -379,6 +381,8 @@ def pact(*args):
 
 def devices(kind):
     """Names of the sound server's devices; none where there is no sound server."""
+    if not can_run_live():
+        return []
     try:
         found = pact("list", "short", kind).splitlines()
     except (OSError, sp.SubprocessError):

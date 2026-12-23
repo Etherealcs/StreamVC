@@ -11,3 +11,5 @@ ignore = ["E501"]  # line length is the formatter's job
 [tool.ruff.lint.per-file-ignores]
 # Polling a counter until a background task has started is fine in a test.
 "test_*.py" = ["ASYNC110"]
+# A test script may read a file while nothing else is running.
+"evals/*.py" = ["ASYNC240"]

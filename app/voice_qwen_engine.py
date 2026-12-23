@@ -1,5 +1,5 @@
 """Qwen3-TTS (0.6B cloning model) as a streaming voice with moods. Runs in its own
-environment (voice_models/qwen/env, see setup_qwen.sh), started by voice_qwen.py.
+environment (voice_models/qwen/env, see voice_setup.py), started by voice_qwen.py.
 
 A voice is a set of short reference clips, one per mood, made beforehand by voice_design.
 The model continues a clip, so it takes over how it was said; who says it comes from the

@@ -61,19 +61,30 @@
           </header>
           <p id="tip" role="status"></p>
           <div id="chat" aria-live="polite">
+            <div id="setup" hidden>
+              <h2>准备对话模型</h2>
+              <p id="setup-text"></p>
+              <div id="setup-row" class="downloads"></div>
+              <p class="more">
+                <a href="#settings" id="use-api">使用在线 API</a>
+                <a href="#settings">选择其他模型</a>
+              </p>
+            </div>
             <div id="welcome">
-              <h2>开始对话</h2>
-              <p>支持语音和文字输入，回答过程中可随时打断。</p>
-              <dl class="prompts">
-                <dt>查询日程</dt>
-                <dd><button type="button">明天有什么安排</button></dd>
-                <dt>新增日程</dt>
-                <dd><button type="button">帮我加个明天下午三点的组会</button></dd>
-                <dt>推荐音效</dt>
-                <dd><button type="button">推荐一个低沉的音效</button></dd>
-                <dt>自由对话</dt>
-                <dd><button type="button">给我讲个笑话</button></dd>
-              </dl>
+              <div id="samples">
+                <h2>开始对话</h2>
+                <p>支持语音和文字输入，回答过程中可随时打断。</p>
+                <dl class="prompts">
+                  <dt>查询日程</dt>
+                  <dd><button type="button">明天有什么安排</button></dd>
+                  <dt>新增日程</dt>
+                  <dd><button type="button">帮我加个明天下午三点的组会</button></dd>
+                  <dt>推荐音效</dt>
+                  <dd><button type="button">推荐一个低沉的音效</button></dd>
+                  <dt>自由对话</dt>
+                  <dd><button type="button">给我讲个笑话</button></dd>
+                </dl>
+              </div>
             </div>
           </div>
           <footer>
@@ -143,6 +154,7 @@
       }
     </script>
     <script src="/static/common.js"></script>
+    <script src="/static/setup.js"></script>
     <script src="/static/assistant.js"></script>
     <script src="/static/settings.js"></script>
     <script type="module" src="/static/avatar.js"></script>

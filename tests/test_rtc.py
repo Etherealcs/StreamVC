@@ -14,7 +14,7 @@ import numpy as np
 
 try:
     import voice_rtc
-except ImportError:  # aiortc not installed (see setup_voice.sh)
+except ImportError:  # aiortc not installed (see voice_setup.py)
     raise SkipTest("aiortc is not installed") from None
 
 from aiortc import RTCConfiguration, RTCPeerConnection, RTCSessionDescription

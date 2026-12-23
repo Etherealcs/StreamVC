@@ -5,7 +5,6 @@ import json
 import logging
 import os
 import re
-import shutil
 import sys
 import threading
 import time
@@ -25,6 +24,7 @@ from voice_calendar import Calendar
 from voice_config import settings
 from voice_llm import Down, Local, ModelError, Online
 from voice_numbers import spell
+from voice_platform import end, ollama, plain
 from voice_qwen import RATE, Engine, Silent
 from voice_semantic import Semantic
 from voice_settings import extra, store
@@ -89,7 +89,7 @@ def vad(silence=None):
     import sherpa_onnx as s
 
     cfg = s.VadModelConfig()
-    cfg.silero_vad.model = str(ROOT / "silero_vad.onnx")
+    cfg.silero_vad.model = plain(ROOT / "silero_vad.onnx")
     cfg.silero_vad.min_speech_duration = settings.vad_min_speech
     cfg.silero_vad.min_silence_duration = silence or settings.vad_min_silence
     cfg.silero_vad.max_speech_duration = settings.vad_max_speech
@@ -170,19 +170,19 @@ class Speech:
         a = ROOT / "sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17"
         d = ROOT / "vits-zh-hf-fanchen-C"
         self.asr = s.OfflineRecognizer.from_sense_voice(
-            model=str(a / "model.int8.onnx"),
-            tokens=str(a / "tokens.txt"),
+            model=plain(a / "model.int8.onnx"),
+            tokens=plain(a / "tokens.txt"),
             num_threads=3,
             use_itn=True,
         )
         cfg = s.OfflineTtsConfig()
         v = cfg.model.vits
-        v.model = str(d / (d.name + ".onnx"))
-        v.tokens = str(d / "tokens.txt")
-        v.lexicon = str(d / "lexicon.txt")
+        v.model = plain(d / (d.name + ".onnx"))
+        v.tokens = plain(d / "tokens.txt")
+        v.lexicon = plain(d / "lexicon.txt")
         cfg.model.num_threads = 4
         cfg.rule_fsts = ",".join(
-            str(d / f"{n}.fst") for n in ("date", "phone", "number")
+            plain(d / f"{n}.fst") for n in ("date", "phone", "number")
         )
         self.tts = s.OfflineTts(cfg)
         self.live = self._streaming(s) if settings.asr_streaming else None
@@ -222,7 +222,7 @@ class Speech:
             )
             if not found:
                 raise FileNotFoundError(pattern)
-            return str(found[0])
+            return plain(found[0])
 
         try:
             return s.OnlineRecognizer.from_transducer(
@@ -518,7 +518,7 @@ class Runtime:
         async with self.init:
             if not self.speech:
                 if not all(any(ROOT.glob(name)) for name in NEEDED):
-                    raise Missing("未找到语音模型，请先运行 ./install.sh")
+                    raise Missing("未找到语音模型，请重新运行安装程序")
                 self.speech = await asyncio.to_thread(Speech)
             await self.raise_voice()
             await self.serve()
@@ -537,11 +537,12 @@ class Runtime:
         service can still answer."""
         if await self.answering():
             return
-        if not shutil.which("ollama"):
+        program = ollama()
+        if not program:
             log.warning("ollama is not installed")
             return
         self.proc = await asyncio.create_subprocess_exec(
-            "ollama",
+            program,
             "serve",
             env={
                 **os.environ,
@@ -552,7 +553,7 @@ class Runtime:
             stdout=asyncio.subprocess.DEVNULL,
             stderr=asyncio.subprocess.DEVNULL,
         )
-        for _ in range(60):
+        for _ in range(200):
             await asyncio.sleep(0.1)
             if self.proc.returncode is not None:
                 raise RuntimeError("Ollama startup failed")
@@ -678,7 +679,7 @@ class Runtime:
         if self._http is not None:
             await self._http.aclose()
         if self.proc and self.proc.returncode is None:
-            self.proc.terminate()
+            end(self.proc.pid)
             await self.proc.wait()
         if self._calendar is not None:
             self._calendar.close()
@@ -698,7 +699,9 @@ class Runtime:
                     self.down = time.monotonic() + 30
         else:
             if not await self.answering():
-                raise ModelError("未检测到 Ollama。请先安装，或在设置中改用在线 API。")
+                raise ModelError(
+                    "本地推理引擎未安装，请在设置中下载模型或改用在线 API。"
+                )
             near = self.near()
             await near.look()
             slots = range(settings.max_sessions)
