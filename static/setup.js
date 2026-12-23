@@ -72,6 +72,7 @@ function showStarter() {
   if (missing) {
     $('online').textContent = '未安装模型'
     statusLine('对话模型未安装')
+    if (!starter) tip('')
   }
   $('setup').hidden = !missing
   $('samples').hidden = missing
