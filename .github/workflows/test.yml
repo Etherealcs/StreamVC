@@ -53,7 +53,7 @@ jobs:
       - if: failure()
         run: .venv\Scripts\python.exe .github\scripts\tell.py cmd /c "type voice_data\service.log & type voice_models\install.log & exit /b 1"
       - run: |
-          uv pip install --python .venv\Scripts\python.exe playwright
+          .venv\Scripts\python.exe -m uv pip install --python .venv\Scripts\python.exe playwright || exit /b 1
           .venv\Scripts\python.exe .github\scripts\tell.py .venv\Scripts\python.exe evals\pages_shot.py shots
       - run: call 停止.bat
       - if: always()
