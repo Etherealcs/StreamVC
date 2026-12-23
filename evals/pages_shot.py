@@ -17,7 +17,11 @@ if __name__ == "__main__":
         page = browser.new_page(viewport={"width": 1450, "height": 900})
         page.on("pageerror", lambda e: problems.append(str(e)))
         page.goto(URL)
-        page.wait_for_selector("#name:not(:empty)", timeout=120000)
+        try:
+            page.wait_for_selector("#name:not(:empty)", timeout=120000)
+        finally:
+            print(page.inner_text("body")[:600].replace("\n", " | "), problems)
+            page.screenshot(path=OUT / "first.png")
         for name in PAGES:
             page.goto(URL.split("/#")[0] + "/" + name)
             page.wait_for_timeout(2500)
