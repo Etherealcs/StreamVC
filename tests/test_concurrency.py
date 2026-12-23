@@ -22,6 +22,15 @@ vr.CALENDAR = ":memory:"  # never touch the user's own calendar
 voice_voices.installed = lambda: False  # as if only the old voices were there
 
 
+async def until(true):
+    """Wait for something that a slow computer does later than a fast one."""
+    for _ in range(1000):
+        if true():
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError("it did not happen")
+
+
 class Admission(IsolatedAsyncioTestCase):
     async def test_slots_admit_up_to_the_limit(self):
         slots = va.Slots(3)
@@ -60,8 +69,7 @@ class Admission(IsolatedAsyncioTestCase):
                 asyncio.create_task(connect()),
                 asyncio.create_task(connect()),
             )
-            await asyncio.sleep(0.05)
-            self.assertEqual(len(started), 2)
+            await until(lambda: len(started) == 2)
             third = await connect()
             self.assertEqual(
                 third.closed, 1013
@@ -83,8 +91,7 @@ class Admission(IsolatedAsyncioTestCase):
             healthy = FakeWS(headers=good, first="secret")
             with patch.object(va.Session, "run", new=wait):
                 task = asyncio.create_task(va.serve(healthy, "127.0.0.1:1", "secret"))
-                await asyncio.sleep(0.02)
-                self.assertEqual(va.slots.used, 1)
+                await until(lambda: va.slots.used == 1)
                 crashed = FakeWS(headers=good, first="secret")
                 boom = AsyncMock(side_effect=RuntimeError("boom"))
                 with patch.object(va.Session, "run", new=boom):
